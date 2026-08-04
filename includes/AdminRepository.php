@@ -44,27 +44,61 @@ class AdminRepository
             ? (float) $data['price_double']
             : null;
 
+        $hasBadge = array_key_exists('badge', $data);
+        $badge = null;
+        if ($hasBadge) {
+            if (is_array($data['badge'])) {
+                $parts = array_values(array_filter(array_map(
+                    static fn ($v) => trim((string) $v),
+                    $data['badge']
+                )));
+                $badge = $parts !== [] ? implode('|', $parts) : null;
+            } else {
+                $trimmed = trim((string) ($data['badge'] ?? ''));
+                $badge = $trimmed !== '' ? $trimmed : null;
+            }
+        }
+
         if (!empty($data['id'])) {
-            $stmt = $this->db->prepare('
-                UPDATE menu_items
-                SET category_id = ?, name = ?, description = ?, price = ?, price_double = ?, sort_order = ?, active = ?
-                WHERE id = ?
-            ');
-            $stmt->execute([
-                (int) $data['category_id'],
-                $data['name'],
-                $data['description'] ?? null,
-                (float) $data['price'],
-                $priceDouble,
-                (int) ($data['sort_order'] ?? 0),
-                !empty($data['active']) ? 1 : 0,
-                (int) $data['id'],
-            ]);
+            if ($hasBadge) {
+                $stmt = $this->db->prepare('
+                    UPDATE menu_items
+                    SET category_id = ?, name = ?, description = ?, price = ?, price_double = ?, sort_order = ?, active = ?, badge = ?
+                    WHERE id = ?
+                ');
+                $stmt->execute([
+                    (int) $data['category_id'],
+                    $data['name'],
+                    $data['description'] ?? null,
+                    (float) $data['price'],
+                    $priceDouble,
+                    (int) ($data['sort_order'] ?? 0),
+                    !empty($data['active']) ? 1 : 0,
+                    $badge,
+                    (int) $data['id'],
+                ]);
+            } else {
+                $stmt = $this->db->prepare('
+                    UPDATE menu_items
+                    SET category_id = ?, name = ?, description = ?, price = ?, price_double = ?, sort_order = ?, active = ?
+                    WHERE id = ?
+                ');
+                $stmt->execute([
+                    (int) $data['category_id'],
+                    $data['name'],
+                    $data['description'] ?? null,
+                    (float) $data['price'],
+                    $priceDouble,
+                    (int) ($data['sort_order'] ?? 0),
+                    !empty($data['active']) ? 1 : 0,
+                    (int) $data['id'],
+                ]);
+            }
             $itemId = (int) $data['id'];
         } else {
             $stmt = $this->db->prepare('
-                INSERT INTO menu_items (category_id, name, description, price, price_double, sort_order, active)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO menu_items (category_id, name, description, price, price_double, sort_order, active, badge)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             ');
             $stmt->execute([
                 (int) $data['category_id'],
@@ -74,6 +108,7 @@ class AdminRepository
                 $priceDouble,
                 (int) ($data['sort_order'] ?? 0),
                 !empty($data['active']) ? 1 : 0,
+                $hasBadge ? $badge : null,
             ]);
             $itemId = (int) $this->db->lastInsertId();
         }

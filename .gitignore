@@ -1,18 +1,35 @@
-*
-!.gitkeep
-!reports/.gitkeep
-!.github/
-!.github/**
+# Base de datos y archivos generados
+data/*
+!data/.gitkeep
+!data/.htaccess
+!data/reports/
+!data/reports/.gitkeep
 
-# Base de datos local (se crea al instalar)
 *.db
 *.sqlite
 *.sqlite3
+
+# Respaldos
+backups/
+*.bak
 
 # Reportes generados
 data/reports/*
 !data/reports/.gitkeep
 
-# Sistema
+# Configuración privada y credenciales
+includes/mail.config.php
+.env
+.env.*
+!.env.example
+
+# Archivos temporales
+*.log
+*.tmp
+*.swp
 .DS_Store
 Thumbs.db
+
+# IDE
+.vscode/
+.idea/

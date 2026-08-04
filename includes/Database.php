@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/ArtemisaMenuSeed.php';
+require_once __DIR__ . '/FuenteCabrinaMenuSeed.php';
 require_once __DIR__ . '/Settings.php';
 
 class Database
@@ -45,6 +45,7 @@ class Database
                 price_double REAL,
                 active INTEGER NOT NULL DEFAULT 1,
                 sort_order INTEGER NOT NULL DEFAULT 0,
+                badge TEXT,
                 FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
             );
 
@@ -95,7 +96,7 @@ class Database
 
         $count = (int) $db->query('SELECT COUNT(*) FROM categories')->fetchColumn();
         if ($count === 0) {
-            ArtemisaMenuSeed::seed($db);
+            FuenteCabrinaMenuSeed::seed($db);
         }
     }
 
@@ -111,7 +112,7 @@ class Database
 
     public static function reseedMenu(): void
     {
-        ArtemisaMenuSeed::seed(self::getConnection());
+        FuenteCabrinaMenuSeed::seed(self::getConnection());
     }
 
     private static function migrate(PDO $db): void
@@ -120,6 +121,9 @@ class Database
         $columnNames = array_column($columns, 'name');
         if (!in_array('price_double', $columnNames, true)) {
             $db->exec('ALTER TABLE menu_items ADD COLUMN price_double REAL');
+        }
+        if (!in_array('badge', $columnNames, true)) {
+            $db->exec('ALTER TABLE menu_items ADD COLUMN badge TEXT');
         }
 
         $orderColumns = $db->query('PRAGMA table_info(orders)')->fetchAll();

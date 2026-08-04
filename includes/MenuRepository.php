@@ -23,7 +23,7 @@ class MenuRepository
         ")->fetchAll();
 
         $itemsStmt = $this->db->query("
-            SELECT id, category_id, name, description, price, price_double, sort_order, active
+            SELECT id, category_id, name, description, price, price_double, sort_order, active, badge
             FROM menu_items
             {$itemWhere}
             ORDER BY sort_order, name
@@ -45,6 +45,7 @@ class MenuRepository
             $item['extras'] = array_map(fn ($e) => $this->formatExtra($e), $extrasByItem[$itemId] ?? []);
             $item['price'] = (float) $item['price'];
             $item['price_double'] = $item['price_double'] !== null ? (float) $item['price_double'] : null;
+            $this->hydrateBadges($item);
             $itemsByCategory[$item['category_id']][] = $item;
         }
 
@@ -70,6 +71,7 @@ class MenuRepository
 
         $item['price'] = (float) $item['price'];
         $item['price_double'] = $item['price_double'] !== null ? (float) $item['price_double'] : null;
+        $this->hydrateBadges($item);
 
         $stmtIng = $this->db->prepare('SELECT id, name, removable FROM ingredients WHERE menu_item_id = ?');
         $stmtIng->execute([$id]);
@@ -95,5 +97,95 @@ class MenuRepository
     {
         $extra['price'] = (float) $extra['price'];
         return $extra;
+    }
+
+    /**
+     * Expone badge (string|null) y badges (lista) para permitir 1+ distintivos
+     * sin cambiar el contrato del front. Hoy se guarda un solo valor en `badge`;
+     * si llega JSON/array o lista separada por "|", se normaliza a varios.
+     */
+    private function hydrateBadges(array &$item): void
+    {
+        $badges = self::parseBadges($item['badge'] ?? null);
+        $item['badges'] = $badges;
+        $item['badge'] = $badges[0]['label'] ?? null;
+    }
+
+    /**
+     * @return list<array{label: string, slug: string}>
+     */
+    private static function parseBadges(mixed $raw): array
+    {
+        if ($raw === null) {
+            return [];
+        }
+
+        $labels = [];
+
+        if (is_array($raw)) {
+            $labels = $raw;
+        } else {
+            $text = trim((string) $raw);
+            if ($text === '') {
+                return [];
+            }
+
+            if ($text[0] === '[') {
+                $decoded = json_decode($text, true);
+                if (is_array($decoded)) {
+                    $labels = $decoded;
+                } else {
+                    $labels = [$text];
+                }
+            } elseif (str_contains($text, '|')) {
+                $labels = explode('|', $text);
+            } else {
+                $labels = [$text];
+            }
+        }
+
+        $result = [];
+        $seen = [];
+        foreach ($labels as $label) {
+            if (!is_string($label) && !is_numeric($label)) {
+                continue;
+            }
+            $normalized = trim((string) $label);
+            if ($normalized === '') {
+                continue;
+            }
+            $slug = self::badgeSlug($normalized);
+            if ($slug === '' || isset($seen[$slug])) {
+                continue;
+            }
+            $seen[$slug] = true;
+            $result[] = [
+                'label' => $normalized,
+                'slug' => $slug,
+            ];
+        }
+
+        return $result;
+    }
+
+    private static function badgeSlug(string $label): string
+    {
+        $slug = strtr($label, [
+            'Á' => 'A', 'À' => 'A', 'Ä' => 'A', 'Â' => 'A',
+            'É' => 'E', 'È' => 'E', 'Ë' => 'E', 'Ê' => 'E',
+            'Í' => 'I', 'Ì' => 'I', 'Ï' => 'I', 'Î' => 'I',
+            'Ó' => 'O', 'Ò' => 'O', 'Ö' => 'O', 'Ô' => 'O',
+            'Ú' => 'U', 'Ù' => 'U', 'Ü' => 'U', 'Û' => 'U',
+            'Ñ' => 'N', 'Ç' => 'C',
+            'á' => 'a', 'à' => 'a', 'ä' => 'a', 'â' => 'a',
+            'é' => 'e', 'è' => 'e', 'ë' => 'e', 'ê' => 'e',
+            'í' => 'i', 'ì' => 'i', 'ï' => 'i', 'î' => 'i',
+            'ó' => 'o', 'ò' => 'o', 'ö' => 'o', 'ô' => 'o',
+            'ú' => 'u', 'ù' => 'u', 'ü' => 'u', 'û' => 'u',
+            'ñ' => 'n', 'ç' => 'c',
+        ]);
+        $slug = strtolower($slug);
+        $slug = preg_replace('/[^a-z0-9]+/', '-', $slug) ?? '';
+        return trim($slug, '-');
     }
 }

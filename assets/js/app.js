@@ -235,6 +235,48 @@
         return num > 0 ? `${num}. ${item.name}` : item.name;
     }
 
+    function getItemBadges(item) {
+        if (Array.isArray(item.badges) && item.badges.length) {
+            return item.badges
+                .map((badge) => {
+                    if (badge && typeof badge === 'object') {
+                        const label = String(badge.label || '').trim();
+                        if (!label) return null;
+                        return {
+                            label,
+                            slug: String(badge.slug || badgeSlug(label)),
+                        };
+                    }
+                    const label = String(badge || '').trim();
+                    return label ? { label, slug: badgeSlug(label) } : null;
+                })
+                .filter(Boolean);
+        }
+
+        const single = String(item.badge || '').trim();
+        return single ? [{ label: single, slug: badgeSlug(single) }] : [];
+    }
+
+    function badgeSlug(label) {
+        return String(label)
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '');
+    }
+
+    function renderProductBadges(item) {
+        const badges = getItemBadges(item);
+        if (!badges.length) return '';
+
+        const items = badges.map((badge) => `
+                <div class="product-badge badge-${escapeHtml(badge.slug)}">${escapeHtml(badge.label)}</div>
+            `).join('');
+
+        return `<div class="product-badges">${items}</div>`;
+    }
+
     function formatReceiptPreview(order) {
         const cafeName = (window.APP_CAFE_NAME || 'Artemisa Salón de Té').toUpperCase();
         const lines = [];
@@ -464,14 +506,18 @@
         const category = menu.find(c => c.id === selectedCategoryId);
         if (!category) return;
 
-        els.menuGrid.innerHTML = category.items.map(item => `
-            <article class="menu-card" data-item-id="${item.id}" tabindex="0" role="button"
+        els.menuGrid.innerHTML = category.items.map(item => {
+            const hasBadges = getItemBadges(item).length > 0;
+            return `
+            <article class="menu-card${hasBadges ? ' has-badge' : ''}" data-item-id="${item.id}" tabindex="0" role="button"
                      aria-label="${escapeHtml(formatMenuItemName(item))} ${formatItemPrice(item)}">
+                ${renderProductBadges(item)}
                 <h3>${escapeHtml(formatMenuItemName(item))}</h3>
                 <p class="description">${item.description ? escapeHtml(item.description) : ''}</p>
                 <p class="price">${formatItemPrice(item)}</p>
             </article>
-        `).join('');
+        `;
+        }).join('');
 
         els.menuGrid.querySelectorAll('.menu-card').forEach(card => {
             const open = () => openItemModal(parseInt(card.dataset.itemId, 10));

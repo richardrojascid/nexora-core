@@ -1,0 +1,16 @@
+services:
+  fuente-cabrina:
+    build: .
+    container_name: fuente-cabrina
+    restart: unless-stopped
+
+    ports:
+      - "8080:80"
+
+    volumes:
+      - ./:/var/www/html
+
+    working_dir: /var/www/html
+
+    environment:
+      TZ: America/Santiago

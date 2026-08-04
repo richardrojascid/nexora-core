@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         try {
             Database::install($pin);
-            $message = '¡Instalación completada! Carta Artemisa 2026 cargada. Usa tu PIN para entrar.';
+            $message = '¡Instalación completada! Carta de Fuente Cabrina cargada. Usa tu PIN para entrar.';
         } catch (Throwable $e) {
             $error = 'Error durante la instalación. Verifica permisos de escritura en /data';
         }
