@@ -27,8 +27,9 @@ $cafeName = $settings->getCafeName();
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <title><?= htmlspecialchars($cafeName) ?> — Mesero</title>
-    <link rel="icon" type="image/png" href="<?= BRAND_LOGO_CENTRAL ?>">
-    <link rel="apple-touch-icon" href="<?= BRAND_LOGO_CENTRAL ?>">
+    <link rel="icon" type="image/png" sizes="32x32" href="<?= brand_favicon_url('favicon-32x32.png') ?>">
+    <link rel="icon" type="image/png" sizes="48x48" href="<?= brand_favicon_url('favicon-48x48.png') ?>">
+    <link rel="apple-touch-icon" sizes="180x180" href="<?= brand_favicon_url('favicon-180x180.png') ?>">
     <link rel="stylesheet" href="<?= asset_url('assets/css/app.css') ?>">
     <link rel="manifest" href="manifest.json">
 </head>

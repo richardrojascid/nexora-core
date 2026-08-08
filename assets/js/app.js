@@ -278,7 +278,7 @@
     }
 
     function formatReceiptPreview(order) {
-        const cafeName = (window.APP_CAFE_NAME || 'Artemisa Salón de Té').toUpperCase();
+        const cafeName = (window.APP_CAFE_NAME || 'Fuente Cabrina').toUpperCase();
         const lines = [];
         lines.push(cafeName);
         lines.push('COMANDA DE PEDIDO');
@@ -511,8 +511,10 @@
             return `
             <article class="menu-card${hasBadges ? ' has-badge' : ''}" data-item-id="${item.id}" tabindex="0" role="button"
                      aria-label="${escapeHtml(formatMenuItemName(item))} ${formatItemPrice(item)}">
-                ${renderProductBadges(item)}
-                <h3>${escapeHtml(formatMenuItemName(item))}</h3>
+                <div class="menu-card__header">
+                    <h3 class="menu-card__title">${escapeHtml(formatMenuItemName(item))}</h3>
+                    ${renderProductBadges(item)}
+                </div>
                 <p class="description">${item.description ? escapeHtml(item.description) : ''}</p>
                 <p class="price">${formatItemPrice(item)}</p>
             </article>
@@ -825,7 +827,7 @@
 
             const settings = {
                 ...loadSettings(),
-                cafeName: window.APP_CAFE_NAME || 'Artemisa Salón de Té',
+                cafeName: window.APP_CAFE_NAME || 'Fuente Cabrina',
             };
 
             try {
@@ -1300,7 +1302,7 @@
         try {
             const settings = {
                 ...loadSettings(),
-                cafeName: window.APP_CAFE_NAME || 'Artemisa Salón de Té',
+                cafeName: window.APP_CAFE_NAME || 'Fuente Cabrina',
             };
             const printResult = await ThermalPrinter.printOrder({ id: orderId }, settings);
             const methodLabels = { bluetooth: 'Bluetooth', browser: 'navegador', network: 'red' };

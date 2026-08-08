@@ -25,7 +25,9 @@ $cafeName = $settings->getCafeName();
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#0a1628">
     <title>Administración — <?= htmlspecialchars($cafeName) ?></title>
-    <link rel="icon" type="image/png" href="<?= brand_path(BRAND_LOGO_CIRCULAR, '..') ?>">
+    <link rel="icon" type="image/png" sizes="32x32" href="<?= brand_favicon_url('favicon-32x32.png', '..') ?>">
+    <link rel="icon" type="image/png" sizes="48x48" href="<?= brand_favicon_url('favicon-48x48.png', '..') ?>">
+    <link rel="apple-touch-icon" sizes="180x180" href="<?= brand_favicon_url('favicon-180x180.png', '..') ?>">
     <link rel="stylesheet" href="../assets/css/app.css">
 </head>
 <body class="admin-page">
@@ -66,7 +68,7 @@ $cafeName = $settings->getCafeName();
 
             <div class="admin-danger-zone">
                 <h3>Restaurar carta</h3>
-                <p>Recarga el menú Artemisa 2026 original. Esto reemplaza categorías y productos actuales.</p>
+                <p>Recarga el menú original. Esto reemplaza categorías y productos actuales.</p>
                 <button type="button" class="btn btn-danger" id="btnReseed">Restaurar carta 2026</button>
             </div>
         </section>

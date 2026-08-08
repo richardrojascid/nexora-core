@@ -326,7 +326,7 @@ const ThermalPrinter = (() => {
 
     async function printOrder(orderData, settings) {
         const payload = {
-            cafe_name: settings.cafeName || 'Artemisa Salón de Té',
+            cafe_name: settings.cafeName || 'Fuente Cabrina',
         };
         if (orderData?.id && !orderData?.items?.length) {
             payload.order_id = orderData.id;

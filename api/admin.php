@@ -86,7 +86,7 @@ try {
 
         case 'reseed_menu':
             Database::reseedMenu();
-            echo json_encode(['success' => true, 'message' => 'Carta Artemisa 2026 restaurada.']);
+            echo json_encode(['success' => true, 'message' => 'Carta original restaurada.']);
             break;
 
         case 'save_report_settings':

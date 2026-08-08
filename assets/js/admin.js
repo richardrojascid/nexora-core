@@ -256,7 +256,7 @@
         });
 
         $('#btnReseed').addEventListener('click', async () => {
-            if (!confirm('¿Restaurar la carta Artemisa 2026? Se perderán los cambios del menú.')) return;
+            if (!confirm('¿Restaurar la carta original? Se perderán los cambios del menú.')) return;
             await api('reseed_menu');
             showToast('Carta 2026 restaurada');
             loadMenu();

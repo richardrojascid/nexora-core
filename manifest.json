@@ -1,6 +1,6 @@
 {
-    "name": "Artemisa Salón de Té",
-    "short_name": "Artemisa",
+    "name": "Fuente Cabrina",
+    "short_name": "Fuente Cabrina",
     "description": "Sistema de comandas para meseros",
     "start_url": "/index.php",
     "display": "standalone",
@@ -10,8 +10,8 @@
     "lang": "es",
     "icons": [
         {
-            "src": "assets/images/artemisa-logo-central.png",
-            "sizes": "512x512",
+            "src": "assets/images/favicon-180x180.png",
+            "sizes": "180x180",
             "type": "image/png",
             "purpose": "any maskable"
         }

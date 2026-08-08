@@ -31,8 +31,8 @@ try {
     $to = defined('ORDER_NOTIFY_EMAIL') ? ORDER_NOTIFY_EMAIL : 'rrc.all.services@selfie3dchile.com';
     $result = Mailer::send(
         $to,
-        'Prueba SMTP Artemisa — ' . date('Y-m-d H:i:s'),
-        "Correo de prueba desde Artemisa.\n\nSi recibes esto, SMTP Titan funciona correctamente.\n"
+        'Prueba SMTP Fuente Cabrina — ' . date('Y-m-d H:i:s'),
+        "Correo de prueba desde Fuente Cabrina.\n\nSi recibes esto, SMTP Titan funciona correctamente.\n"
     );
 
     echo json_encode([
