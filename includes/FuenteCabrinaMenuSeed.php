@@ -5,19 +5,27 @@ declare(strict_types=1);
  * Menú inicial de Fuente Cabrina.
  * Generado desde Fuente_Cabrina_Menu_Completo.xlsx.
  * Precios en pesos chilenos (CLP).
+ *
+ * Nunca hace DELETE de categories/menu_items/orders.
+ * restoreFactory / seed = upsert de configuración de fábrica.
  */
 class FuenteCabrinaMenuSeed
 {
+    /** Instalación inicial o restore: mismo camino, sin borrados. */
     public static function seed(PDO $db): void
+    {
+        self::restoreFactory($db);
+    }
+
+    /**
+     * Restaura nombres, descripciones, precios, orden y publicación de fábrica.
+     * Conserva IDs, productos históricos extra, ventas y auditoría.
+     */
+    public static function restoreFactory(PDO $db): void
     {
         $db->beginTransaction();
 
         try {
-            $db->exec('DELETE FROM extras');
-            $db->exec('DELETE FROM ingredients');
-            $db->exec('DELETE FROM menu_items');
-            $db->exec('DELETE FROM categories');
-
             $categories = [
                 ['Cafetería de Especialidad', 1],
                 ['Iced Coffee y Refrescantes', 2],
@@ -26,20 +34,22 @@ class FuenteCabrinaMenuSeed
                 ['Dulces y Tentaciones', 5],
                 ['Waffles', 6],
                 ['Malteadas Artesanales', 7],
+                ['OTRAS DELICIAS', 8],
+                ['EXTRAS', 9],
             ];
 
-            $stmtCat = $db->prepare('INSERT INTO categories (name, sort_order) VALUES (?, ?)');
+            $catIds = [];
             foreach ($categories as [$name, $order]) {
-                $stmtCat->execute([$name, $order]);
+                $catIds[$name] = self::upsertCategory($db, $name, $order);
             }
 
-            self::seedCategory1($db, 1);
-            self::seedCategory2($db, 2);
-            self::seedCategory3($db, 3);
-            self::seedCategory4($db, 4);
-            self::seedCategory5($db, 5);
-            self::seedCategory6($db, 6);
-            self::seedCategory7($db, 7);
+            self::seedCategory1($db, $catIds['Cafetería de Especialidad']);
+            self::seedCategory2($db, $catIds['Iced Coffee y Refrescantes']);
+            self::seedCategory3($db, $catIds['Sándwiches y Especialidades']);
+            self::seedCategory4($db, $catIds['Desayunos & Brunch']);
+            self::seedCategory5($db, $catIds['Dulces y Tentaciones']);
+            self::seedCategory6($db, $catIds['Waffles']);
+            self::seedCategory7($db, $catIds['Malteadas Artesanales']);
 
             $db->commit();
         } catch (Throwable $e) {
@@ -48,6 +58,25 @@ class FuenteCabrinaMenuSeed
             }
             throw $e;
         }
+    }
+
+    private static function upsertCategory(PDO $db, string $name, int $sortOrder): int
+    {
+        $stmt = $db->prepare('SELECT id FROM categories WHERE lower(name) = lower(?) LIMIT 1');
+        $stmt->execute([$name]);
+        $id = $stmt->fetchColumn();
+        if ($id !== false) {
+            $upd = $db->prepare(
+                'UPDATE categories SET name = ?, sort_order = ?, active = 1, published = 1 WHERE id = ?'
+            );
+            $upd->execute([$name, $sortOrder, (int) $id]);
+            return (int) $id;
+        }
+        $ins = $db->prepare(
+            'INSERT INTO categories (name, sort_order, active, published) VALUES (?, ?, 1, 1)'
+        );
+        $ins->execute([$name, $sortOrder]);
+        return (int) $db->lastInsertId();
     }
 
     private static function insertItem(
@@ -60,10 +89,42 @@ class FuenteCabrinaMenuSeed
         ?float $priceDouble = null,
         ?string $badge = null
     ): void {
-        $stmt = $db->prepare(
-            'INSERT INTO menu_items (category_id, name, description, price, price_double, sort_order, active, badge) VALUES (?, ?, ?, ?, ?, ?, 1, ?)'
-        );
-        $stmt->execute([$categoryId, $name, $description, $price, $priceDouble, $sortOrder, $badge]);
+        $stmt = $db->prepare('SELECT id FROM menu_items WHERE lower(name) = lower(?) LIMIT 1');
+        $stmt->execute([$name]);
+        $id = $stmt->fetchColumn();
+        if ($id !== false) {
+            $upd = $db->prepare('
+                UPDATE menu_items
+                SET category_id = ?, name = ?, description = ?, price = ?, price_double = ?,
+                    sort_order = ?, active = 1, published = 1, badge = ?
+                WHERE id = ?
+            ');
+            $upd->execute([
+                $categoryId,
+                $name,
+                $description !== '' ? $description : null,
+                $price,
+                $priceDouble,
+                $sortOrder,
+                $badge,
+                (int) $id,
+            ]);
+            return;
+        }
+        $ins = $db->prepare('
+            INSERT INTO menu_items
+                (category_id, name, description, price, price_double, sort_order, active, published, badge)
+            VALUES (?, ?, ?, ?, ?, ?, 1, 1, ?)
+        ');
+        $ins->execute([
+            $categoryId,
+            $name,
+            $description !== '' ? $description : null,
+            $price,
+            $priceDouble,
+            $sortOrder,
+            $badge,
+        ]);
     }
 
     private static function seedCategory1(PDO $db, int $categoryId): void

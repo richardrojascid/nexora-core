@@ -9,6 +9,8 @@ require_once dirname(__DIR__) . '/includes/Settings.php';
 require_once dirname(__DIR__) . '/includes/OrderNotifier.php';
 require_once dirname(__DIR__) . '/includes/Auth.php';
 
+PublicHostGuard::denyIfPublicHost();
+
 header('Content-Type: application/json; charset=utf-8');
 Auth::requireAuth();
 
@@ -59,6 +61,11 @@ try {
     $input = json_decode(file_get_contents('php://input'), true);
     if (!is_array($input)) {
         throw new InvalidArgumentException('Datos de pedido inválidos.');
+    }
+    if (!Auth::validateCsrf(isset($input['_csrf']) ? (string) $input['_csrf'] : null)) {
+        http_response_code(419);
+        echo json_encode(['error' => 'Token CSRF inválido o ausente.']);
+        exit;
     }
 
     $order = $orders->createOrder($input);

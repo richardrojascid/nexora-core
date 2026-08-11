@@ -327,10 +327,14 @@ const ThermalPrinter = (() => {
     async function printOrder(orderData, settings) {
         const payload = {
             cafe_name: settings.cafeName || 'Fuente Cabrina',
+            _csrf: window.APP_CSRF || '',
         };
-        if (orderData?.id && !orderData?.items?.length) {
+        if (settings.testPrint) {
+            payload.test_print = true;
+        } else if (orderData?.id && !orderData?.items?.length) {
             payload.order_id = orderData.id;
-        } else {
+            payload.reprint = true;
+        } else if (orderData) {
             payload.order = orderData;
         }
 

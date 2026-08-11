@@ -5,29 +5,36 @@ require_once __DIR__ . '/includes/config.php';
 require_once __DIR__ . '/includes/Database.php';
 require_once __DIR__ . '/includes/branding.php';
 
+PublicHostGuard::denyIfPublicHost();
+
 $message = '';
 $error = '';
 $defaultPin = '1234';
+$installed = file_exists(DB_PATH);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $pin = trim($_POST['pin'] ?? '');
-    $pinConfirm = trim($_POST['pin_confirm'] ?? '');
-
-    if (!preg_match('/^\d{4,8}$/', $pin)) {
-        $error = 'El PIN debe tener entre 4 y 8 dígitos numéricos.';
-    } elseif ($pin !== $pinConfirm) {
-        $error = 'Los PIN no coinciden.';
+    if ($installed) {
+        http_response_code(403);
+        $error = 'La aplicación ya está instalada. No se puede reinstalar.';
     } else {
-        try {
-            Database::install($pin);
-            $message = '¡Instalación completada! Carta de Fuente Cabrina cargada. Usa tu PIN para entrar.';
-        } catch (Throwable $e) {
-            $error = 'Error durante la instalación. Verifica permisos de escritura en /data';
+        $pin = trim($_POST['pin'] ?? '');
+        $pinConfirm = trim($_POST['pin_confirm'] ?? '');
+
+        if (!preg_match('/^\d{4,8}$/', $pin)) {
+            $error = 'El PIN debe tener entre 4 y 8 dígitos numéricos.';
+        } elseif ($pin !== $pinConfirm) {
+            $error = 'Los PIN no coinciden.';
+        } else {
+            try {
+                Database::install($pin);
+                $installed = true;
+                $message = '¡Instalación completada! Carta de Fuente Cabrina cargada. Usa tu PIN para entrar.';
+            } catch (Throwable $e) {
+                $error = 'Error durante la instalación. Verifica permisos de escritura en /data';
+            }
         }
     }
 }
-
-$installed = file_exists(DB_PATH);
 ?>
 <!DOCTYPE html>
 <html lang="es">

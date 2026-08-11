@@ -2,27 +2,44 @@
 declare(strict_types=1);
 
 /**
- * Sirve favicons (y futuros assets de branding) desde el directorio del tenant
- * o el fallback del Core. Solo archivos PNG de la lista blanca.
+ * Sirve assets de branding desde el directorio del tenant / branding local.
+ * Lista blanca estricta: favicons PNG + fondo portada Carta (webp).
  */
 require_once __DIR__ . '/includes/config.php';
 require_once __DIR__ . '/includes/branding.php';
 
-$name = brand_favicon_name((string) ($_GET['f'] ?? 'favicon-32x32.png'));
-$path = brand_favicon_file($name);
+$raw = (string) ($_GET['f'] ?? 'favicon-32x32.png');
+$publicName = brand_public_asset_name($raw);
+$path = '';
+$contentType = 'image/png';
 
-if (!is_file($path)) {
+if ($publicName !== '') {
+    $path = brand_public_asset_file($publicName);
+    $ext = strtolower(pathinfo($publicName, PATHINFO_EXTENSION));
+    $contentType = match ($ext) {
+        'webp' => 'image/webp',
+        'svg' => 'image/svg+xml',
+        'jpg', 'jpeg' => 'image/jpeg',
+        default => 'image/png',
+    };
+} else {
+    $name = brand_favicon_name($raw);
+    $path = brand_favicon_file($name);
+    $contentType = 'image/png';
+}
+
+if ($path === '' || !is_file($path)) {
     http_response_code(404);
     header('Content-Type: text/plain; charset=UTF-8');
-    echo 'Favicon no encontrado';
+    echo 'Asset de branding no encontrado';
     exit;
 }
 
 $mtime = filemtime($path) ?: time();
 $etag = '"' . md5($path . '|' . $mtime) . '"';
 
-header('Content-Type: image/png');
-header('Cache-Control: public, max-age=86400');
+header('Content-Type: ' . $contentType);
+header('Cache-Control: public, max-age=31536000, immutable');
 header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $mtime) . ' GMT');
 header('ETag: ' . $etag);
 header('X-Content-Type-Options: nosniff');

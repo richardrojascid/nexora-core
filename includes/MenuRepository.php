@@ -10,20 +10,24 @@ class MenuRepository
         $this->db = $db;
     }
 
+    /**
+     * POS / venta: solo active=1 (published no aplica).
+     * Admin (includeInactive=true): todos, con active + published.
+     */
     public function getFullMenu(bool $includeInactive = false): array
     {
         $catWhere = $includeInactive ? '' : 'WHERE active = 1';
         $itemWhere = $includeInactive ? '' : 'WHERE active = 1';
 
         $categories = $this->db->query("
-            SELECT id, name, sort_order, active
+            SELECT id, name, public_name, sort_order, active, published
             FROM categories
             {$catWhere}
             ORDER BY sort_order, name
         ")->fetchAll();
 
         $itemsStmt = $this->db->query("
-            SELECT id, category_id, name, description, price, price_double, sort_order, active, badge
+            SELECT id, category_id, name, public_name, description, price, price_double, sort_order, active, published, badge, image_key
             FROM menu_items
             {$itemWhere}
             ORDER BY sort_order, name
@@ -45,11 +49,20 @@ class MenuRepository
             $item['extras'] = array_map(fn ($e) => $this->formatExtra($e), $extrasByItem[$itemId] ?? []);
             $item['price'] = (float) $item['price'];
             $item['price_double'] = $item['price_double'] !== null ? (float) $item['price_double'] : null;
+            $item['active'] = (int) ($item['active'] ?? 0);
+            $item['published'] = (int) ($item['published'] ?? 1);
+            $item['image_key'] = $item['image_key'] !== null ? (string) $item['image_key'] : null;
+            $pub = isset($item['public_name']) ? trim((string) $item['public_name']) : '';
+            $item['public_name'] = $pub !== '' ? $pub : null;
             $this->hydrateBadges($item);
             $itemsByCategory[$item['category_id']][] = $item;
         }
 
         foreach ($categories as &$cat) {
+            $cat['active'] = (int) ($cat['active'] ?? 0);
+            $cat['published'] = (int) ($cat['published'] ?? 1);
+            $cpub = isset($cat['public_name']) ? trim((string) $cat['public_name']) : '';
+            $cat['public_name'] = $cpub !== '' ? $cpub : null;
             $cat['items'] = $itemsByCategory[$cat['id']] ?? [];
         }
 

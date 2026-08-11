@@ -13,6 +13,22 @@
     --color-danger: #c62828;
     --color-success: #2e7d32;
 
+    /* Botones: contraste normal/hover (sobrescritos por ThemeRepository) */
+    --theme-button: var(--color-primary);
+    --theme-button-text: #ffffff;
+    --theme-button-hover: var(--color-primary-dark);
+    --theme-button-hover-text: #ffffff;
+    --theme-button-active: var(--color-primary-dark);
+    --theme-button-active-text: #ffffff;
+    --theme-button-secondary: var(--color-surface-2);
+    --theme-button-secondary-text: var(--color-text);
+    --theme-button-secondary-hover: #e8e4dc;
+    --theme-button-secondary-hover-text: #1a1a1a;
+    --theme-button-danger: var(--color-danger);
+    --theme-button-danger-text: #ffffff;
+    --theme-button-danger-hover: #9a1f1f;
+    --theme-button-danger-hover-text: #ffffff;
+
     --color-artemisa-navy: #111111;
     --color-artemisa-navy-deep: #1f1f1f;
     --color-logo-navy: #ffffff;
@@ -638,6 +654,7 @@ body.session-locked .cart-panel {
     -webkit-overflow-scrolling: touch;
     position: relative;
     z-index: 4;
+    background: var(--theme-category, transparent);
 }
 
 .order-session-bar + .category-tabs {
@@ -662,13 +679,25 @@ body.session-locked .cart-panel {
 }
 
 .tab-btn.active {
-    background: #111111;
-    color: #ffffff;
-    border-color: #111111;
+    background: var(--theme-button, #111111);
+    color: var(--theme-button-text, #ffffff);
+    border-color: var(--theme-button, #111111);
 }
 
-.tab-btn.active * {
-    color: #ffffff;
+.tab-btn.active *,
+.tab-btn.active svg {
+    color: inherit;
+}
+
+.tab-btn:hover:not(.active):not(:disabled) {
+    background: var(--color-surface-2);
+    color: var(--color-text);
+    border-color: var(--color-border);
+}
+
+.tab-btn:focus-visible {
+    outline: 2px solid var(--theme-accent, var(--color-accent));
+    outline-offset: 2px;
 }
 
 .menu-grid {
@@ -880,13 +909,30 @@ body.session-locked .cart-panel {
     align-items: center;
     gap: 12px;
     padding: 14px 20px;
-    background: var(--color-primary);
-    color: #ffffff;
+    background: var(--theme-button, var(--color-primary));
+    color: var(--theme-button-text, #ffffff);
     border: none;
     font-size: 1rem;
     font-weight: 600;
     cursor: pointer;
     box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.3);
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.cart-toggle:hover {
+    background: var(--theme-button-hover, var(--color-primary-dark));
+    color: var(--theme-button-hover-text, var(--theme-button-text, #ffffff));
+}
+
+.cart-toggle:focus-visible {
+    outline: 2px solid var(--theme-accent, var(--color-accent));
+    outline-offset: 2px;
+    background: var(--theme-button-hover, var(--color-primary-dark));
+    color: var(--theme-button-hover-text, #ffffff);
+}
+
+.cart-toggle > * {
+    color: inherit;
 }
 
 .cart-count {
@@ -1082,6 +1128,7 @@ body.session-locked .cart-panel {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 0.4rem;
     padding: 12px 20px;
     border: none;
     border-radius: var(--radius-sm);
@@ -1089,31 +1136,97 @@ body.session-locked .cart-panel {
     font-weight: 600;
     cursor: pointer;
     touch-action: manipulation;
-    transition: background 0.2s, opacity 0.2s;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
     text-decoration: none;
 }
 
-.btn:disabled {
+.btn > span,
+.btn > small,
+.btn .nav-ico,
+.btn svg {
+    color: inherit;
+}
+
+.btn svg {
+    stroke: currentColor;
+    fill: none;
+}
+
+.btn svg[fill]:not([fill="none"]) {
+    fill: currentColor;
+}
+
+.btn:disabled,
+.btn[disabled],
+.btn[aria-disabled="true"] {
     opacity: 0.5;
     cursor: not-allowed;
 }
 
-.btn-primary {
-    background: var(--color-primary);
-    color: #ffffff;
+.btn:focus-visible {
+    outline: 2px solid var(--theme-accent, var(--color-accent));
+    outline-offset: 2px;
 }
 
-.btn-primary:hover:not(:disabled) { background: var(--color-primary-dark); }
+.btn-primary {
+    background: var(--theme-button, var(--color-primary));
+    color: var(--theme-button-text, #ffffff);
+    border: 1px solid transparent;
+}
+
+.btn-primary:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--theme-button-hover, var(--color-primary-dark));
+    color: var(--theme-button-hover-text, var(--theme-button-text, #ffffff));
+}
+
+.btn-primary:active:not(:disabled):not([aria-disabled="true"]),
+.btn-primary.is-active {
+    background: var(--theme-button-active, var(--theme-button-hover, var(--color-primary-dark)));
+    color: var(--theme-button-active-text, var(--theme-button-hover-text, #ffffff));
+}
+
+.btn-primary:focus-visible {
+    background: var(--theme-button-hover, var(--color-primary-dark));
+    color: var(--theme-button-hover-text, #ffffff);
+}
 
 .btn-secondary {
-    background: var(--color-surface-2);
-    color: var(--color-text);
+    background: var(--theme-button-secondary, var(--color-surface-2));
+    color: var(--theme-button-secondary-text, var(--color-text));
     border: 1px solid var(--color-border);
 }
 
+.btn-secondary:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--theme-button-secondary-hover, #e8e4dc);
+    color: var(--theme-button-secondary-hover-text, #1a1a1a);
+    border-color: var(--theme-button-secondary-hover, #e8e4dc);
+}
+
+.btn-secondary:active:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--theme-button-secondary-hover, #e8e4dc);
+    color: var(--theme-button-secondary-hover-text, #1a1a1a);
+}
+
+.btn-secondary:focus-visible {
+    background: var(--theme-button-secondary-hover, #e8e4dc);
+    color: var(--theme-button-secondary-hover-text, #1a1a1a);
+}
+
 .btn-danger {
-    background: var(--color-danger);
-    color: white;
+    background: var(--theme-button-danger, var(--color-danger));
+    color: var(--theme-button-danger-text, #ffffff);
+    border: 1px solid transparent;
+}
+
+.btn-danger:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--theme-button-danger-hover, #9a1f1f);
+    color: var(--theme-button-danger-hover-text, #ffffff);
+}
+
+.btn-danger:active:not(:disabled):not([aria-disabled="true"]),
+.btn-danger:focus-visible {
+    background: var(--theme-button-danger-hover, #9a1f1f);
+    color: var(--theme-button-danger-hover-text, #ffffff);
 }
 
 .btn-sm {
@@ -1129,6 +1242,17 @@ body.session-locked .cart-panel {
     cursor: pointer;
     padding: 8px;
     line-height: 1;
+}
+
+.btn-icon:hover:not(:disabled) {
+    color: var(--theme-accent, var(--color-accent));
+    background: var(--color-surface-2);
+}
+
+.btn-icon:focus-visible {
+    outline: 2px solid var(--theme-accent, var(--color-accent));
+    outline-offset: 2px;
+    color: var(--theme-accent, var(--color-accent));
 }
 
 .modal {
@@ -1567,13 +1691,25 @@ body.session-locked .cart-panel {
     color: var(--color-text);
     font-size: 0.875rem;
     cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.size-btn:hover:not(.active) {
+    background: var(--theme-button-secondary-hover, #e8e4dc);
+    color: var(--theme-button-secondary-hover-text, #1a1a1a);
 }
 
 .size-btn.active {
-    background: var(--color-primary);
-    color: #ffffff;
-    border-color: var(--color-primary);
+    background: var(--theme-button, var(--color-primary));
+    color: var(--theme-button-text, #ffffff);
+    border-color: var(--theme-button, var(--color-primary));
     font-weight: 600;
+}
+
+.size-btn.active:hover {
+    background: var(--theme-button-hover, var(--color-primary-dark));
+    color: var(--theme-button-hover-text, #ffffff);
+    border-color: var(--theme-button-hover, var(--color-primary-dark));
 }
 
 .sr-only {
@@ -1986,12 +2122,13 @@ body.admin-comandas-page .menu-card:active {
 }
 
 body.admin-comandas-page .btn-primary {
-    background: var(--color-primary);
-    color: #ffffff;
+    background: var(--theme-button, var(--color-primary));
+    color: var(--theme-button-text, #ffffff);
 }
 
 body.admin-comandas-page .btn-primary:hover:not(:disabled) {
-    background: var(--color-primary-dark);
+    background: var(--theme-button-hover, var(--color-primary-dark));
+    color: var(--theme-button-hover-text, var(--theme-button-text, #ffffff));
 }
 
 body.admin-comandas-page .cart-toggle {
@@ -2001,7 +2138,7 @@ body.admin-comandas-page .cart-toggle {
 
 body.admin-comandas-page .cart-count {
     background: var(--color-primary);
-    color: #ffffff;
+    color: var(--theme-button-text, #ffffff);
 }
 
 body.admin-comandas-page .menu-card .price {

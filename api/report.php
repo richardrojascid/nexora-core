@@ -7,7 +7,10 @@ require_once dirname(__DIR__) . '/includes/Settings.php';
 require_once dirname(__DIR__) . '/includes/SalesReportService.php';
 require_once dirname(__DIR__) . '/includes/Auth.php';
 
+PublicHostGuard::denyIfPublicHost();
+
 Auth::requireAuth();
+Auth::requirePermission('analytics.view');
 
 try {
     Database::initialize();
@@ -20,6 +23,7 @@ try {
     $report = $reports->getDailyReport($date);
 
     if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['format'] ?? '') === 'csv') {
+        Auth::requirePermission('reports.export_excel');
         $csv = $reports->buildCsv($report, $cafeName);
         header('Content-Type: text/csv; charset=UTF-8');
         header('Content-Disposition: attachment; filename="ventas_' . $date . '.csv"');
@@ -28,6 +32,7 @@ try {
     }
 
     if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['format'] ?? '') === 'excel') {
+        Auth::requirePermission('reports.export_excel');
         $rows = $reports->getDailyOrdersDetailed($date);
         $excel = $reports->buildDetailedSalesExcel($rows, $cafeName, $date);
         header('Content-Type: application/vnd.ms-excel; charset=UTF-8');

@@ -23,6 +23,10 @@ includes/mail.config.php
 .env.*
 !.env.example
 
+# Uploads de clientes / tenant (no versionar)
+uploads/
+!uploads/.gitkeep
+
 # Archivos temporales
 *.log
 *.tmp

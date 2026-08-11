@@ -7,6 +7,8 @@ require_once dirname(__DIR__) . '/includes/MenuRepository.php';
 require_once dirname(__DIR__) . '/includes/Settings.php';
 require_once dirname(__DIR__) . '/includes/Auth.php';
 
+PublicHostGuard::denyIfPublicHost();
+
 header('Content-Type: application/json; charset=utf-8');
 Auth::requireAuth();
 

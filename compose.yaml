@@ -14,3 +14,9 @@ services:
 
     environment:
       TZ: America/Santiago
+      APP_ENV: production
+      APP_NAME: Fuente Cabrina
+      DB_PATH: /var/www/html/data/cafe.db
+      MODULE_PUBLIC_MENU: "1"
+      MODULE_INVENTORY: "1"
+      PUBLIC_MENU_HOSTS: carta.fuentecabrina.selfie3dchile.com

@@ -6,6 +6,9 @@ require_once __DIR__ . '/includes/Database.php';
 require_once __DIR__ . '/includes/Settings.php';
 require_once __DIR__ . '/includes/Auth.php';
 require_once __DIR__ . '/includes/branding.php';
+require_once __DIR__ . '/includes/ThemeRepository.php';
+
+PublicHostGuard::denyIfPublicHost();
 
 if (!file_exists(DB_PATH)) {
     header('Location: install.php');
@@ -15,15 +18,18 @@ if (!file_exists(DB_PATH)) {
 Database::initialize();
 Auth::requireAuth();
 
-$settings = new Settings(Database::getConnection());
+$db = Database::getConnection();
+$settings = new Settings($db);
 $cafeName = $settings->getCafeName();
+$uiTheme = ThemeRepository::getTheme($db);
+$themeMode = htmlspecialchars((string) ($uiTheme['mode'] ?? 'light'), ENT_QUOTES, 'UTF-8');
 ?>
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="<?= $themeMode ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="<?= Auth::isAdmin() ? '#1c1c1c' : '#0a1628' ?>">
+    <meta name="theme-color" content="<?= htmlspecialchars((string) ($uiTheme['colors']['header'] ?? '#1a1a1a'), ENT_QUOTES, 'UTF-8') ?>">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <title><?= htmlspecialchars($cafeName) ?> — Mesero</title>
@@ -31,19 +37,20 @@ $cafeName = $settings->getCafeName();
     <link rel="icon" type="image/png" sizes="48x48" href="<?= brand_favicon_url('favicon-48x48.png') ?>">
     <link rel="apple-touch-icon" sizes="180x180" href="<?= brand_favicon_url('favicon-180x180.png') ?>">
     <link rel="stylesheet" href="<?= asset_url('assets/css/app.css') ?>">
+    <?= ThemeRepository::renderStyleTag($uiTheme) ?>
     <link rel="manifest" href="manifest.json">
 </head>
-<body class="mesero-page<?= Auth::isAdmin() ? ' admin-comandas-page' : '' ?>">
+<body class="mesero-page<?= Auth::isAdmin() ? ' admin-comandas-page' : '' ?>" data-theme="<?= $themeMode ?>">
     <header class="app-header">
         <div class="header-hero">
             <img src="<?= asset_url(BRAND_LOGO_CENTRAL) ?>" alt="<?= htmlspecialchars($cafeName) ?>" class="header-logo-central">
             <div class="header-hero-front">
                 <div class="header-actions">
                     <button type="button" class="btn-icon" id="btnReprintOrders" title="Buscar y reimprimir comandas">🖨️</button>
-                    <?php if (Auth::isAdmin()): ?>
+                    <?php if (Auth::canAccessAdminPanel()): ?>
                     <a href="admin/" class="btn-icon" title="Administración">📋</a>
                     <?php endif; ?>
-                    <button type="button" class="btn-icon" id="btnSettings" aria-label="Configuración">⚙️</button>
+                    <button type="button" class="btn-icon" id="btnSettings" aria-label="Configuración de impresora">⚙️</button>
                     <a href="logout.php" class="btn-icon" title="Salir">🚪</a>
                 </div>
             </div>
@@ -161,9 +168,11 @@ $cafeName = $settings->getCafeName();
                 <button type="submit" class="btn btn-secondary btn-sm">Buscar</button>
             </form>
             <div class="reprint-actions">
+                <?php if (Auth::can('reports.export_excel')): ?>
                 <button type="button" class="btn btn-primary btn-sm" id="btnExportDailyExcel" title="Exportar ventas del día a Excel">
                     📊 Exportar Excel del día
                 </button>
+                <?php endif; ?>
             </div>
             <div class="reprint-list-wrap" id="reprintListWrap">
                 <ul class="reprint-list" id="reprintList" aria-live="polite"></ul>
@@ -244,6 +253,9 @@ $cafeName = $settings->getCafeName();
                 <button type="button" class="btn btn-secondary" id="btnConnectPrinter">Conectar impresora</button>
                 <p class="hint" id="printerStatus">No conectada</p>
             </div>
+            <div class="form-group">
+                <button type="button" class="btn btn-secondary" id="btnTestPrint">Prueba de impresión</button>
+            </div>
             <div class="modal-actions">
                 <button type="submit" class="btn btn-primary">Guardar</button>
             </div>
@@ -257,6 +269,15 @@ $cafeName = $settings->getCafeName();
         window.APP_TIP_PERCENT = <?= json_encode($settings->getTipPercent()) ?>;
         window.APP_BRAND_LOGO = <?= json_encode(BRAND_LOGO_CIRCULAR, JSON_UNESCAPED_UNICODE) ?>;
         window.APP_IS_ADMIN = <?= Auth::isAdmin() ? 'true' : 'false' ?>;
+        window.APP_USER_ROLE = <?= json_encode(Auth::role(), JSON_UNESCAPED_UNICODE) ?>;
+        window.APP_USER_NAME = <?= json_encode(Auth::userName(), JSON_UNESCAPED_UNICODE) ?>;
+        window.APP_CSRF = <?= json_encode(Auth::csrfToken(), JSON_UNESCAPED_UNICODE) ?>;
+        window.APP_CAN = {
+            excel: <?= Auth::can('reports.export_excel') ? 'true' : 'false' ?>,
+            stats: <?= Auth::can('analytics.view') ? 'true' : 'false' ?>,
+            menu: <?= Auth::can('menu.manage') ? 'true' : 'false' ?>,
+            adminPanel: <?= Auth::canAccessAdminPanel() ? 'true' : 'false' ?>
+        };
     </script>
     <script src="assets/js/printer.js"></script>
     <script src="<?= asset_url('assets/js/app.js') ?>"></script>

@@ -1,6 +1,6 @@
 {
-    "name": "Fuente Cabrina",
-    "short_name": "Fuente Cabrina",
+    "name": "Fuente Cabrina TEST",
+    "short_name": "FC TEST",
     "description": "Sistema de comandas para meseros",
     "start_url": "/index.php",
     "display": "standalone",

@@ -1,10 +1,11 @@
 /**
- * Artemisa Salón de Té — Aplicación para meseros
+ * Nexora POS — Aplicación para meseros
  */
 (() => {
     const STORAGE_KEY = 'artemisa_comanda_settings';
     const CART_KEY_PREFIX = 'artemisa_comanda_cart';
     const SESSIONS_STORE = 'artemisa_sessions_store';
+    // Keys localStorage legacy conservadas a propósito (compatibilidad).
 
     let menu = [];
     let cart = [];
@@ -278,7 +279,7 @@
     }
 
     function formatReceiptPreview(order) {
-        const cafeName = (window.APP_CAFE_NAME || 'Fuente Cabrina').toUpperCase();
+        const cafeName = (window.APP_CAFE_NAME || 'Artemisa Salón de Té').toUpperCase();
         const lines = [];
         lines.push(cafeName);
         lines.push('COMANDA DE PEDIDO');
@@ -803,6 +804,7 @@
             tip_mode: getTipMode(),
             tip_amount: getCartTip(),
             tip_percent: tipPercent,
+            _csrf: window.APP_CSRF || '',
             items: cart.map(item => ({
                 menu_item_id: item.menu_item_id,
                 quantity: item.quantity,
@@ -1370,6 +1372,16 @@
             saveSettings({ ...loadSettings(), printerMode: els.printerMode.value });
             els.settingsModal.close();
             showToast('Configuración guardada');
+        });
+
+        $('#btnTestPrint')?.addEventListener('click', async () => {
+            try {
+                const settings = { ...loadSettings(), cafeName: window.APP_CAFE_NAME || 'Fuente Cabrina', testPrint: true };
+                await ThermalPrinter.printOrder({ id: 0 }, settings);
+                showToast('Prueba de impresión enviada');
+            } catch (err) {
+                showToast(err.message || 'No se pudo probar impresión', 'error');
+            }
         });
 
         els.btnConnectPrinter.addEventListener('click', async () => {

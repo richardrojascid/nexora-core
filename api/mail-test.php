@@ -5,6 +5,8 @@ require_once dirname(__DIR__) . '/includes/config.php';
 require_once dirname(__DIR__) . '/includes/Mailer.php';
 require_once dirname(__DIR__) . '/includes/Auth.php';
 
+PublicHostGuard::denyIfPublicHost();
+
 header('Content-Type: application/json; charset=utf-8');
 Auth::requireAuth();
 
@@ -31,8 +33,8 @@ try {
     $to = defined('ORDER_NOTIFY_EMAIL') ? ORDER_NOTIFY_EMAIL : 'rrc.all.services@selfie3dchile.com';
     $result = Mailer::send(
         $to,
-        'Prueba SMTP Fuente Cabrina — ' . date('Y-m-d H:i:s'),
-        "Correo de prueba desde Fuente Cabrina.\n\nSi recibes esto, SMTP Titan funciona correctamente.\n"
+        'Prueba SMTP Artemisa — ' . date('Y-m-d H:i:s'),
+        "Correo de prueba desde Artemisa.\n\nSi recibes esto, SMTP Titan funciona correctamente.\n"
     );
 
     echo json_encode([

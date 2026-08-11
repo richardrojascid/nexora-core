@@ -1,0 +1,7 @@
+# PROPUESTA — NO APLICADA
+# Destino previsto: /etc/nginx/snippets/nexora-carta-test-security-assets.conf
+# Usar en locations de CSS/JS/imagenes/favicons versionados.
+# Cache-Control se define en cada location (política distinta por tipo).
+
+add_header X-Content-Type-Options "nosniff" always;
+add_header X-Robots-Tag "noindex, nofollow" always;

@@ -2,7 +2,11 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/FuenteCabrinaMenuSeed.php';
+require_once __DIR__ . '/CartaQrCatalog.php';
 require_once __DIR__ . '/Settings.php';
+require_once __DIR__ . '/UserRepository.php';
+require_once __DIR__ . '/InventoryRepository.php';
+require_once __DIR__ . '/ThemeRepository.php';
 
 class Database
 {
@@ -33,7 +37,8 @@ class Database
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT NOT NULL,
                 sort_order INTEGER NOT NULL DEFAULT 0,
-                active INTEGER NOT NULL DEFAULT 1
+                active INTEGER NOT NULL DEFAULT 1,
+                published INTEGER NOT NULL DEFAULT 1
             );
 
             CREATE TABLE IF NOT EXISTS menu_items (
@@ -44,8 +49,10 @@ class Database
                 price REAL NOT NULL,
                 price_double REAL,
                 active INTEGER NOT NULL DEFAULT 1,
+                published INTEGER NOT NULL DEFAULT 1,
                 sort_order INTEGER NOT NULL DEFAULT 0,
                 badge TEXT,
+                image_key TEXT,
                 FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
             );
 
@@ -93,11 +100,18 @@ class Database
 
         Settings::ensureTable($db);
         self::migrate($db);
+        UserRepository::ensureSchema($db);
+        UserRepository::bootstrapIfEmpty($db);
+        InventoryRepository::ensureSchema($db);
+        ThemeRepository::ensureSchema($db);
 
         $count = (int) $db->query('SELECT COUNT(*) FROM categories')->fetchColumn();
         if ($count === 0) {
             FuenteCabrinaMenuSeed::seed($db);
         }
+
+        // Nombres públicos Carta QR (no altera name POS)
+        CartaQrCatalog::applyPublicLabels($db);
     }
 
     public static function install(string $pin): void
@@ -110,9 +124,12 @@ class Database
         $settings->set('tip_percent', (string) TIP_PERCENT_DEFAULT);
     }
 
+    /**
+     * Restaura configuración de fábrica sin DELETE de productos/categorías/ventas.
+     */
     public static function reseedMenu(): void
     {
-        FuenteCabrinaMenuSeed::seed(self::getConnection());
+        FuenteCabrinaMenuSeed::restoreFactory(self::getConnection());
     }
 
     private static function migrate(PDO $db): void
@@ -124,6 +141,24 @@ class Database
         }
         if (!in_array('badge', $columnNames, true)) {
             $db->exec('ALTER TABLE menu_items ADD COLUMN badge TEXT');
+        }
+        if (!in_array('published', $columnNames, true)) {
+            $db->exec('ALTER TABLE menu_items ADD COLUMN published INTEGER NOT NULL DEFAULT 1');
+        }
+        if (!in_array('image_key', $columnNames, true)) {
+            $db->exec('ALTER TABLE menu_items ADD COLUMN image_key TEXT');
+        }
+        if (!in_array('public_name', $columnNames, true)) {
+            $db->exec('ALTER TABLE menu_items ADD COLUMN public_name TEXT');
+        }
+
+        $catColumns = $db->query('PRAGMA table_info(categories)')->fetchAll();
+        $catColumnNames = array_column($catColumns, 'name');
+        if (!in_array('published', $catColumnNames, true)) {
+            $db->exec('ALTER TABLE categories ADD COLUMN published INTEGER NOT NULL DEFAULT 1');
+        }
+        if (!in_array('public_name', $catColumnNames, true)) {
+            $db->exec('ALTER TABLE categories ADD COLUMN public_name TEXT');
         }
 
         $orderColumns = $db->query('PRAGMA table_info(orders)')->fetchAll();

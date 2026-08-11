@@ -8,6 +8,9 @@ require_once dirname(__DIR__) . '/includes/OrderService.php';
 require_once dirname(__DIR__) . '/includes/EscPosPrinter.php';
 require_once dirname(__DIR__) . '/includes/OrderReceipt.php';
 require_once dirname(__DIR__) . '/includes/Auth.php';
+require_once dirname(__DIR__) . '/includes/UserRepository.php';
+
+PublicHostGuard::denyIfPublicHost();
 
 header('Content-Type: application/json; charset=utf-8');
 Auth::requireAuth();
@@ -29,6 +32,11 @@ try {
     if (!is_array($input)) {
         throw new InvalidArgumentException('Datos inválidos.');
     }
+    if (!Auth::validateCsrf(isset($input['_csrf']) ? (string) $input['_csrf'] : null)) {
+        http_response_code(419);
+        echo json_encode(['error' => 'Token CSRF inválido o ausente.']);
+        exit;
+    }
 
     Database::initialize();
     $db = Database::getConnection();
@@ -37,8 +45,31 @@ try {
 
     $order = null;
     $items = [];
+    $cafeName = $input['cafe_name'] ?? APP_NAME;
+    $isTest = !empty($input['test_print']);
+    $isReprint = !empty($input['order_id']) || !empty($input['reprint']);
 
-    if (!empty($input['order_id'])) {
+    if ($isTest) {
+        $order = [
+            'id' => 0,
+            'table_number' => '—',
+            'waiter_name' => Auth::userName(),
+            'client_name' => 'PRUEBA',
+            'order_type' => 'servir',
+            'subtotal' => 0,
+            'tip_amount' => 0,
+            'total' => 0,
+            'created_at' => date('c'),
+        ];
+        $items = [[
+            'item_name' => 'Prueba de impresión',
+            'quantity' => 1,
+            'unit_price' => 0,
+            'line_total' => 0,
+            'notes' => 'No es una venta',
+        ]];
+        $isReprint = false;
+    } elseif (!empty($input['order_id'])) {
         $order = $orders->getOrder((int) $input['order_id']);
         if (!$order) {
             throw new InvalidArgumentException('Orden no encontrada.');
@@ -51,8 +82,7 @@ try {
         throw new InvalidArgumentException('Se requiere order_id o datos de order.');
     }
 
-    $cafeName = $input['cafe_name'] ?? APP_NAME;
-    $receipt = EscPosPrinter::buildReceipt($order, $items, strtoupper($cafeName));
+    $receipt = EscPosPrinter::buildReceipt($order, $items, strtoupper((string) $cafeName));
 
     $printed = false;
     $printError = null;
@@ -64,12 +94,29 @@ try {
         }
     }
 
+    // Auditoría de reimpresión (no modifica la venta).
+    if ($isReprint && !$isTest && !empty($order['id'])) {
+        UserRepository::ensureSchema($db);
+        $db->prepare(
+            'INSERT INTO print_audit (order_id, user_id, username, display_name, action, created_at)
+             VALUES (?, ?, ?, ?, ?, ?)'
+        )->execute([
+            (int) $order['id'],
+            Auth::userId() ?: null,
+            Auth::loginUsername(),
+            Auth::userName(),
+            'reprint',
+            date('c'),
+        ]);
+    }
+
     echo json_encode([
         'success' => true,
         'printed_network' => $printed,
         'print_error' => $printError,
         'receipt_base64' => base64_encode($receipt),
-        'receipt_text' => OrderReceipt::toPlainText($order, $items, $cafeName),
+        'receipt_text' => OrderReceipt::toPlainText($order, $items, (string) $cafeName),
+        'audit' => $isReprint && !$isTest,
     ], JSON_UNESCAPED_UNICODE);
 } catch (InvalidArgumentException $e) {
     http_response_code(400);
